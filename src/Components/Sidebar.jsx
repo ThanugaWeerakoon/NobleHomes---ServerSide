@@ -104,6 +104,27 @@ const Sidebar = ({ sidebarToggle, onSelectPage }) => {
                   <CiViewList className="w-5 h-5" />
                   <span>List Lands</span>
                 </li>
+                <li
+                  className="px-3 py-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-all duration-200 cursor-pointer text-gray-700 flex items-center space-x-2"
+                  onClick={() => handleNavigation("/list-hotels")}
+                >
+                  <CiViewList className="w-5 h-5" />
+                  <span>List Hotels</span>
+                </li>
+                <li
+                  className="px-3 py-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-all duration-200 cursor-pointer text-gray-700 flex items-center space-x-2"
+                  onClick={() => handleNavigation("/list-villas")}
+                >
+                  <CiViewList className="w-5 h-5" />
+                  <span>List Villas</span>
+                </li>
+                <li
+                  className="px-3 py-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-all duration-200 cursor-pointer text-gray-700 flex items-center space-x-2"
+                  onClick={() => handleNavigation("/list-apartments")}
+                >
+                  <CiViewList className="w-5 h-5" />
+                  <span>List Apartments</span>
+                </li>
               </ul>
             )}
           </li>

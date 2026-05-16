@@ -656,6 +656,9 @@ const ListHomes = () => {
           >
             <option value="house">House</option>
             <option value="land">Land</option>
+            <option value="hotel">Hotel</option>
+            <option value="villa">Villa</option>
+            <option value="apartment">Apartment</option>
           </select>
         </div>
 
