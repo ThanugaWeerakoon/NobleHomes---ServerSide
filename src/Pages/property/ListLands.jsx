@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import { getFirestore, collection, addDoc } from "firebase/firestore";
-import { getApp } from "firebase/app";
-import {
-  getStorage,
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from "firebase/storage";
+import { createProperty } from "../../lib/propertyService";
 
 const ListLands = () => {
   const [title, setTitle] = useState("");
@@ -20,16 +13,11 @@ const ListLands = () => {
   const [propertyType, setPropertyType] = useState("land");
   const [mapUrl, setMapUrl] = useState("");
   const [imageFiles, setImageFiles] = useState([]);
-  const [imageUrls, setImageUrls] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
-  const [videoUrls, setVideoUrls] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
-  const [landUnit, setLandUnit] = useState("perches"); // Default to "perches"
-
-  const db = getFirestore(getApp());
-  const storage = getStorage(getApp());
+  const [landUnit, setLandUnit] = useState("perches");
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
@@ -76,70 +64,25 @@ const ListLands = () => {
     try {
       setLoading(true);
       setError(null);
+      setSuccessMessage("");
 
-      const imageUrlsTemp = [];
-      for (const file of imageFiles) {
-        const storageRef = ref(
-          storage,
-          `homes/images/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              imageUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      const videoUrlsTemp = [];
-      for (const file of videoFiles) {
-        const storageRef = ref(
-          storage,
-          `homes/videos/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              videoUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      await addDoc(collection(db, "homes"), {
-        title,
-        address,
-        price: price ? Number(price) : undefined,
-        perches: perches ? Number(perches) : undefined,
-        landUnit,
-        description,
-        propertyFeatures,
-        town,
-        city,
-        propertyType,
-        mapUrl,
-        imageUrls: imageUrlsTemp,
-        videoUrls: videoUrlsTemp,
-        createdAt: new Date(),
+      await createProperty({
+        mediaFolder: "lands",
+        imageFiles,
+        videoFiles,
+        propertyData: {
+          title,
+          address,
+          price: price === "" ? null : Number(price),
+          perches: perches === "" ? null : Number(perches),
+          land_unit: landUnit,
+          description,
+          property_features: propertyFeatures,
+          town,
+          city,
+          property_type: propertyType,
+          map_url: mapUrl,
+        },
       });
 
       setSuccessMessage("Land listed successfully!");
@@ -151,14 +94,14 @@ const ListLands = () => {
       setPropertyFeatures([]);
       setTown("");
       setCity("");
-      setPropertyType("house");
+      setPropertyType("land");
       setMapUrl("");
       setImageFiles([]);
-      setImageUrls([]);
       setVideoFiles([]);
-      setVideoUrls([]);
     } catch (err) {
-      setError("Failed to list the land. Please try again later.");
+      setError(
+        err.message || "Failed to list the land. Please try again later.",
+      );
     } finally {
       setLoading(false);
     }

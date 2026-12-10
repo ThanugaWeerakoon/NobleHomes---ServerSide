@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import { getFirestore, collection, addDoc } from "firebase/firestore";
-import { getApp } from "firebase/app";
-import {
-  getStorage,
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from "firebase/storage";
-import { db } from "../../firebase";
+import { createProperty } from "../../lib/propertyService";
 
 const ListHotels = () => {
   const [title, setTitle] = useState("");
@@ -27,30 +19,22 @@ const ListHotels = () => {
   const [propertyType, setPropertyType] = useState("hotel");
   const [mapUrl, setMapUrl] = useState("");
 
-  const [imageFiles, setImageFiles] = useState([]); // For storing multiple images
-  const [imageUrls, setImageUrls] = useState([]); // For storing image URLs after upload
-  const [videoFiles, setVideoFiles] = useState([]); // For storing multiple videos
-  const [videoUrls, setVideoUrls] = useState([]);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  const db = getFirestore(getApp()); // Initialize Firestore
-  const storage = getStorage(getApp()); // Initialize Firebase Storage
-
-  // Handle image upload to Firebase Storage
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     setImageFiles(files);
   };
 
-  // Handle video upload to Firebase Storage
   const handleVideoChange = (e) => {
     const files = Array.from(e.target.files);
     setVideoFiles(files);
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -78,78 +62,30 @@ const ListHotels = () => {
     try {
       setLoading(true);
       setError(null);
+      setSuccessMessage("");
 
-      // Step 1: Upload the images to Firebase Storage
-      const imageUrlsTemp = [];
-      for (const file of imageFiles) {
-        const storageRef = ref(
-          storage,
-          `hotels/images/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              imageUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      // Step 2: Upload the videos to Firebase Storage (if any)
-      const videoUrlsTemp = [];
-      for (const file of videoFiles) {
-        const storageRef = ref(
-          storage,
-          `hotels/videos/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              videoUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      // Step 3: Add the hotel data to Firestore
-      await addDoc(collection(db, "homes"), {
-        title,
-        address,
-        price,
-        bedrooms: Number(bedrooms),
-        bathrooms: Number(bathrooms),
-        parkingAvailable,
-        parkingSpace: Number(parkingSpace),
-        perches: Number(perches),
-        floorArea: Number(floorArea),
-        noOfFloors: Number(noOfFloors),
-        ageOfBuilding,
-        description,
-        town,
-        city,
-        propertyType,
-        mapUrl,
-        imageUrls: imageUrlsTemp, // Store the image URLs from Firebase Storage
-        videoUrls: videoUrlsTemp, // Store the video URLs from Firebase Storage
-        createdAt: new Date(),
+      await createProperty({
+        mediaFolder: "hotels",
+        imageFiles,
+        videoFiles,
+        propertyData: {
+          title,
+          address,
+          price: Number(price),
+          bedrooms: Number(bedrooms),
+          bathrooms: Number(bathrooms),
+          parking_available: parkingAvailable,
+          parking_space: parkingSpace === "" ? null : Number(parkingSpace),
+          perches: Number(perches),
+          floor_area: Number(floorArea),
+          no_of_floors: Number(noOfFloors),
+          age_of_building: ageOfBuilding,
+          description,
+          town,
+          city,
+          property_type: propertyType,
+          map_url: mapUrl,
+        },
       });
 
       setSuccessMessage("Hotel listed successfully!");
@@ -170,11 +106,11 @@ const ListHotels = () => {
       setPropertyType("hotel");
       setMapUrl("");
       setImageFiles([]);
-      setImageUrls([]);
       setVideoFiles([]);
-      setVideoUrls([]);
     } catch (err) {
-      setError("Failed to list the hotel. Please try again later.");
+      setError(
+        err.message || "Failed to list the hotel. Please try again later.",
+      );
     } finally {
       setLoading(false);
     }

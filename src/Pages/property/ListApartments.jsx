@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import { getFirestore, collection, addDoc } from "firebase/firestore";
-import { getApp } from "firebase/app";
-import {
-  getStorage,
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from "firebase/storage";
-import { db } from "../../firebase";
+import { createProperty } from "../../lib/propertyService";
 
 const ListApartments = () => {
   const [title, setTitle] = useState("");
@@ -26,24 +18,17 @@ const ListApartments = () => {
   const [propertyType, setPropertyType] = useState("apartment");
   const [mapUrl, setMapUrl] = useState("");
 
-  const [imageFiles, setImageFiles] = useState([]); // For storing multiple images
-  const [imageUrls, setImageUrls] = useState([]); // For storing image URLs after upload
-  const [videoFiles, setVideoFiles] = useState([]); // For storing multiple videos
-  const [videoUrls, setVideoUrls] = useState([]);
+  const [imageFiles, setImageFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  const db = getFirestore(getApp()); // Initialize Firestore
-  const storage = getStorage(getApp()); // Initialize Firebase Storage
-
-  // Handle image upload to Firebase Storage
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     setImageFiles(files);
   };
 
-  // Handle video upload to Firebase Storage
   const handleVideoChange = (e) => {
     const files = Array.from(e.target.files);
     setVideoFiles(files);
@@ -60,7 +45,6 @@ const ListApartments = () => {
     }
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -86,77 +70,29 @@ const ListApartments = () => {
     try {
       setLoading(true);
       setError(null);
+      setSuccessMessage("");
 
-      // Step 1: Upload the images to Firebase Storage
-      const imageUrlsTemp = [];
-      for (const file of imageFiles) {
-        const storageRef = ref(
-          storage,
-          `apartments/images/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              imageUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      // Step 2: Upload the videos to Firebase Storage (if any)
-      const videoUrlsTemp = [];
-      for (const file of videoFiles) {
-        const storageRef = ref(
-          storage,
-          `apartments/videos/${Date.now()}_${file.name}`,
-        );
-        const uploadTask = uploadBytesResumable(storageRef, file);
-
-        await new Promise((resolve, reject) => {
-          uploadTask.on(
-            "state_changed",
-            null,
-            (err) => {
-              reject(err);
-            },
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              videoUrlsTemp.push(downloadURL);
-              resolve();
-            },
-          );
-        });
-      }
-
-      // Step 3: Add the apartment data to Firestore
-      await addDoc(collection(db, "homes"), {
-        title,
-        address,
-        price,
-        bedrooms: Number(bedrooms),
-        bathrooms: Number(bathrooms),
-        parkingAvailable,
-        parkingSpace: Number(parkingSpace),
-        floorArea: Number(floorArea),
-        furnishedStatus,
-        description,
-        propertyFeatures,
-        town,
-        city,
-        propertyType,
-        mapUrl,
-        imageUrls: imageUrlsTemp, // Store the image URLs from Firebase Storage
-        videoUrls: videoUrlsTemp, // Store the video URLs from Firebase Storage
-        createdAt: new Date(),
+      await createProperty({
+        mediaFolder: "apartments",
+        imageFiles,
+        videoFiles,
+        propertyData: {
+          title,
+          address,
+          price: Number(price),
+          bedrooms: Number(bedrooms),
+          bathrooms: Number(bathrooms),
+          parking_available: parkingAvailable,
+          parking_space: parkingSpace === "" ? null : Number(parkingSpace),
+          floor_area: Number(floorArea),
+          furnished_status: furnishedStatus,
+          description,
+          property_features: propertyFeatures,
+          town,
+          city,
+          property_type: propertyType,
+          map_url: mapUrl,
+        },
       });
 
       setSuccessMessage("Apartment listed successfully!");
@@ -176,11 +112,11 @@ const ListApartments = () => {
       setPropertyType("apartment");
       setMapUrl("");
       setImageFiles([]);
-      setImageUrls([]);
       setVideoFiles([]);
-      setVideoUrls([]);
     } catch (err) {
-      setError("Failed to list the apartment. Please try again later.");
+      setError(
+        err.message || "Failed to list the apartment. Please try again later.",
+      );
     } finally {
       setLoading(false);
     }
@@ -323,7 +259,7 @@ const ListApartments = () => {
             required
             className="w-full px-4 py-2 border rounded-md border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="unFurnished">Un-Furnished</option>
+            <option value="unfurnished">Un-Furnished</option>
             <option value="furnished">Furnished</option>
             <option value="semiFurnished">Semi-Furnished</option>
           </select>

@@ -1,31 +1,31 @@
 import React, { useState } from 'react';
 import { IoHomeOutline } from "react-icons/io5";
 import { BsBuildings } from "react-icons/bs";
-import { FiUsers } from "react-icons/fi";
 import { BiLogOut } from "react-icons/bi";
-import { MdExpandMore, MdChevronRight } from "react-icons/md"; // Dropdown icons
+import { MdExpandMore } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
 import { CiViewList } from "react-icons/ci";
+import { useAuth } from "../context/AuthContext";
 
 const Sidebar = ({ sidebarToggle, onSelectPage }) => {
   const navigate = useNavigate();
-  const [propertyDropdownOpen, setPropertyDropdownOpen] = useState(false); // Dropdown state
+  const { signOut } = useAuth();
+  const [propertyDropdownOpen, setPropertyDropdownOpen] = useState(false);
 
   const sidebarItems = [
-   ,
+    { label: 'Overview', icon: <IoHomeOutline className="w-6 h-6" />, route: '/' },
     { label: 'Add Property', icon: <BsBuildings className="w-6 h-6" />, hasDropdown: true },
-    ,
-    ,
+    { label: 'Log Out', icon: <BiLogOut className="w-6 h-6" />, isLogout: true },
   ];
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    await signOut();
     navigate('/login');
   };
 
   const handleNavigation = (route) => {
     navigate(route);
-    onSelectPage(route);
+    onSelectPage?.(route);
   };
 
   return (
